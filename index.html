@@ -1,0 +1,1589 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Body Composition Analyzer - Lab IPA MTs Almaarif 01 Singosari</title>
+  <style>
+    :root {
+      --bg-deep: #060B14;
+      --bg-panel: rgba(13, 22, 38, 0.85);
+      --bg-card: rgba(18, 31, 54, 0.72);
+      --neon-cyan: #00F0FF;
+      --neon-emerald: #00FFA3;
+      --neon-purple: #8A2BE2;
+      --neon-amber: #FFB800;
+      --neon-danger: #FF3B5C;
+      --text-primary: #F0F6FC;
+      --text-secondary: #8B9BB4;
+      --border-glow: rgba(0, 240, 255, 0.25);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-deep);
+      background-image: 
+        radial-gradient(circle at 15% 15%, rgba(0, 240, 255, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(0, 255, 163, 0.07) 0%, transparent 45%),
+        linear-gradient(rgba(0, 240, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 240, 255, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+      color: var(--text-primary);
+      padding: 20px;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    /* Header Futuristik */
+    header {
+      background: var(--bg-panel);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-glow);
+      box-shadow: 0 0 25px rgba(0, 240, 255, 0.1);
+      padding: 16px 28px;
+      border-radius: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .brand-area {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .brand-logo {
+      height: 54px;
+      width: auto;
+      object-fit: contain;
+      filter: drop-shadow(0 0 8px rgba(0, 240, 255, 0.35));
+    }
+
+    .header-divider {
+      width: 1px;
+      height: 38px;
+      background: linear-gradient(to bottom, transparent, var(--neon-cyan), transparent);
+    }
+
+    .app-title h1 {
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      background: linear-gradient(90deg, #FFFFFF, var(--neon-cyan), var(--neon-emerald));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .app-title p {
+      color: var(--text-secondary);
+      font-size: 0.85rem;
+      margin-top: 2px;
+    }
+
+    .header-badges {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: 50px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text-secondary);
+    }
+
+    .status-pill .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background-color: #556680;
+    }
+
+    .status-pill.active {
+      border-color: var(--neon-emerald);
+      color: var(--neon-emerald);
+      background: rgba(0, 255, 163, 0.08);
+    }
+
+    .status-pill.active .dot {
+      background-color: var(--neon-emerald);
+      box-shadow: 0 0 10px var(--neon-emerald);
+    }
+
+    /* Main Grid Layout */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      gap: 24px;
+    }
+
+    @media (max-width: 980px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-glow);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .panel-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--neon-cyan);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 18px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(0, 240, 255, 0.18);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Form Controls */
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .form-group input, .form-group select {
+      width: 100%;
+      padding: 11px 14px;
+      background: rgba(6, 11, 20, 0.8);
+      border: 1px solid rgba(0, 240, 255, 0.25);
+      border-radius: 10px;
+      color: var(--text-primary);
+      font-size: 0.95rem;
+      transition: all 0.2s;
+    }
+
+    .form-group input:focus, .form-group select:focus {
+      outline: none;
+      border-color: var(--neon-cyan);
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.25);
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      margin: 14px 0;
+      cursor: pointer;
+    }
+
+    .checkbox-row input {
+      accent-color: var(--neon-cyan);
+      width: 16px;
+      height: 16px;
+    }
+
+    /* Buttons */
+    .btn {
+      width: 100%;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.25s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      letter-spacing: 0.3px;
+    }
+
+    .btn-cyber {
+      background: linear-gradient(135deg, #00C6FF, #0072FF);
+      color: #FFFFFF;
+      box-shadow: 0 0 18px rgba(0, 198, 255, 0.35);
+    }
+
+    .btn-cyber:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 0 25px rgba(0, 240, 255, 0.6);
+    }
+
+    .btn-emerald {
+      background: linear-gradient(135deg, #00D285, #009E60);
+      color: #04130D;
+      margin-top: 10px;
+    }
+
+    .btn-emerald:hover {
+      box-shadow: 0 0 20px rgba(0, 255, 163, 0.45);
+    }
+
+    .btn-outline {
+      background: rgba(0, 240, 255, 0.08);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      color: var(--neon-cyan);
+      margin-top: 10px;
+    }
+
+    .btn-outline:hover {
+      background: rgba(0, 240, 255, 0.16);
+    }
+
+    /* Hero Scanner Display */
+    .scanner-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 720px) {
+      .scanner-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .hero-box {
+      background: linear-gradient(145deg, rgba(0, 240, 255, 0.12), rgba(13, 22, 38, 0.9));
+      border: 1px solid rgba(0, 240, 255, 0.4);
+      border-radius: 16px;
+      padding: 20px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-box::before {
+      content: "";
+      position: absolute;
+      top: 0; left: -100%;
+      width: 50%; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--neon-cyan), transparent);
+      animation: scanline 3s linear infinite;
+    }
+
+    @keyframes scanline {
+      0% { left: -100%; }
+      100% { left: 200%; }
+    }
+
+    .hero-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 1.4px;
+      color: var(--neon-cyan);
+    }
+
+    .hero-value {
+      font-size: 3.1rem;
+      font-weight: 800;
+      color: #FFFFFF;
+      text-shadow: 0 0 20px rgba(0, 240, 255, 0.4);
+      margin: 6px 0;
+    }
+
+    .hero-sub {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+    }
+
+    .age-box {
+      background: linear-gradient(145deg, rgba(0, 255, 163, 0.1), rgba(13, 22, 38, 0.9));
+      border: 1px solid rgba(0, 255, 163, 0.35);
+      border-radius: 16px;
+      padding: 20px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .age-box .hero-label { color: var(--neon-emerald); }
+    .age-box .hero-value {
+      font-size: 2.6rem;
+      color: var(--neon-emerald);
+      text-shadow: 0 0 18px rgba(0, 255, 163, 0.35);
+    }
+
+    .score-box {
+      background: linear-gradient(145deg, rgba(138, 43, 226, 0.16), rgba(13, 22, 38, 0.9));
+      border: 1px solid rgba(178, 102, 255, 0.4);
+      border-radius: 16px;
+      padding: 20px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .score-box .hero-label { color: #D49EFF; }
+    .score-box .hero-value {
+      font-size: 2.6rem;
+      color: #FFFFFF;
+      text-shadow: 0 0 18px rgba(178, 102, 255, 0.5);
+    }
+
+    /* 6 Metrics Cards */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 680px) {
+      .metrics-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .m-card {
+      background: var(--bg-card);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 15px;
+      transition: border-color 0.2s;
+    }
+
+    .m-card:hover {
+      border-color: var(--neon-cyan);
+    }
+
+    .m-card .m-title {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .m-card .m-num {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin: 5px 0;
+    }
+
+    .m-card .m-tag {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: rgba(0, 240, 255, 0.12);
+      color: var(--neon-cyan);
+    }
+
+    /* Dual Bottom Section: 9-Box Body Matrix + Fun Facts */
+    .insights-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 780px) {
+      .insights-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .sub-panel {
+      background: rgba(6, 11, 20, 0.65);
+      border: 1px solid rgba(0, 240, 255, 0.2);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .sub-panel h3 {
+      font-size: 0.9rem;
+      color: var(--neon-emerald);
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    /* 9-Box Matrix */
+    .matrix-9 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .matrix-cell {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      padding: 10px 6px;
+      text-align: center;
+      font-size: 0.73rem;
+      color: var(--text-secondary);
+      transition: all 0.3s;
+    }
+
+    .matrix-cell.active-type {
+      background: rgba(0, 255, 163, 0.18);
+      border-color: var(--neon-emerald);
+      color: #FFFFFF;
+      font-weight: 700;
+      box-shadow: 0 0 14px rgba(0, 255, 163, 0.35);
+      transform: scale(1.03);
+    }
+
+    /* Fun Facts List */
+    .fact-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .fact-list li {
+      background: rgba(0, 240, 255, 0.06);
+      border-left: 3px solid var(--neon-cyan);
+      padding: 10px 12px;
+      border-radius: 0 8px 8px 0;
+      font-size: 0.84rem;
+      line-height: 1.45;
+      color: #DCE6F5;
+    }
+
+    /* Leaderboard Table */
+    .leaderboard-box {
+      margin-top: 20px;
+      background: rgba(6, 11, 20, 0.65);
+      border: 1px solid rgba(0, 240, 255, 0.2);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .lb-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .lb-header h3 {
+      font-size: 0.92rem;
+      color: var(--neon-amber);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    .lb-refresh {
+      background: transparent;
+      border: 1px solid rgba(255, 184, 0, 0.4);
+      color: var(--neon-amber);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+
+    table.lb-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+    }
+
+    table.lb-table th {
+      text-align: left;
+      color: var(--text-secondary);
+      padding: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    table.lb-table td {
+      padding: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .rank-badge {
+      display: inline-block;
+      width: 22px;
+      height: 22px;
+      line-height: 22px;
+      text-align: center;
+      border-radius: 50%;
+      font-weight: 800;
+      font-size: 0.75rem;
+      background: rgba(255, 184, 0, 0.2);
+      color: var(--neon-amber);
+    }
+
+    /* Debug Console & Toast */
+    .console-log {
+      margin-top: 16px;
+      background: #03060C;
+      border: 1px solid rgba(0, 240, 255, 0.15);
+      color: #4CE89E;
+      font-family: 'Consolas', monospace;
+      font-size: 0.76rem;
+      padding: 10px 12px;
+      border-radius: 10px;
+      max-height: 95px;
+      overflow-y: auto;
+    }
+
+    .toast {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      display: none;
+    }
+
+    .toast.show { display: block; }
+    .toast.ok { background: rgba(0, 255, 163, 0.15); border: 1px solid var(--neon-emerald); color: var(--neon-emerald); }
+    .toast.err { background: rgba(255, 59, 92, 0.15); border: 1px solid var(--neon-danger); color: var(--neon-danger); }
+
+    /* Elemen khusus Cetak (tersembunyi di layar) */
+    .print-only {
+      display: none;
+    }
+
+    /* CSS Khusus Cetak Rapor (A4 / F4) */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 12mm 14mm;
+      }
+
+      body {
+        background: #FFFFFF !important;
+        background-image: none !important;
+        color: #111827 !important;
+        padding: 0 !important;
+        min-height: auto !important;
+      }
+
+      .container {
+        max-width: 100% !important;
+        margin: 0 !important;
+      }
+
+      /* Header Logo Yayasan Almaarif Singosari */
+      header {
+        background: #FFFFFF !important;
+        backdrop-filter: none !important;
+        box-shadow: none !important;
+        border: none !important;
+        border-bottom: 2px solid #0F172A !important;
+        border-radius: 0 !important;
+        padding: 0 0 12px 0 !important;
+        margin-bottom: 14px !important;
+      }
+
+      .brand-logo {
+        height: 52px !important;
+        filter: none !important;
+      }
+
+      .header-divider {
+        background: #94A3B8 !important;
+      }
+
+      .app-title h1 {
+        background: none !important;
+        -webkit-background-clip: initial !important;
+        -webkit-text-fill-color: #0F172A !important;
+        color: #0F172A !important;
+        font-size: 1.25rem !important;
+      }
+
+      .app-title p {
+        color: #475569 !important;
+        font-size: 0.82rem !important;
+      }
+
+      /* Sembunyikan status badge header, panel kiri (form, tombol, leaderboard), dan konsol debug */
+      .header-badges,
+      .left-panel,
+      .console-log,
+      .toast {
+        display: none !important;
+      }
+
+      .main-grid {
+        display: block !important;
+      }
+
+      .panel {
+        background: #FFFFFF !important;
+        backdrop-filter: none !important;
+        box-shadow: none !important;
+        border: none !important;
+        border-radius: 0 !important;
+        padding: 0 !important;
+      }
+
+      .panel-title {
+        color: #0F172A !important;
+        border-bottom: 1.5px solid #CBD5E1 !important;
+        margin-bottom: 12px !important;
+        padding-bottom: 6px !important;
+        font-size: 0.95rem !important;
+      }
+
+      #lockStatusText {
+        color: #475569 !important;
+      }
+
+      /* Tampilkan Identitas Subjek & Footer Cetak */
+      .print-only {
+        display: block !important;
+      }
+
+      .print-subject-card {
+        display: grid !important;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+        background: #F8FAFC !important;
+        border: 1px solid #CBD5E1 !important;
+        border-radius: 8px;
+        padding: 10px 14px;
+        margin-bottom: 14px;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .print-subject-item .psi-label {
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #475569 !important;
+        font-weight: 600;
+      }
+
+      .print-subject-item .psi-val {
+        font-size: 0.92rem;
+        font-weight: 700;
+        color: #0F172A !important;
+        margin-top: 2px;
+      }
+
+      /* Kartu Metrik Utama */
+      .scanner-grid {
+        grid-template-columns: 1.2fr 1fr 1fr !important;
+        gap: 10px !important;
+        margin-bottom: 12px !important;
+      }
+
+      .hero-box,
+      .age-box,
+      .score-box {
+        background: #FFFFFF !important;
+        border: 1px solid #94A3B8 !important;
+        border-radius: 10px !important;
+        padding: 12px !important;
+        break-inside: avoid;
+      }
+
+      .hero-box::before {
+        display: none !important;
+        animation: none !important;
+      }
+
+      .hero-label,
+      .age-box .hero-label,
+      .score-box .hero-label {
+        color: #334155 !important;
+        font-size: 0.72rem !important;
+        font-weight: 700 !important;
+      }
+
+      .hero-value,
+      .age-box .hero-value,
+      .score-box .hero-value {
+        color: #0F172A !important;
+        text-shadow: none !important;
+        font-size: 2.1rem !important;
+        margin: 4px 0 !important;
+      }
+
+      .hero-sub,
+      #dispImpedance,
+      #dispAgeDiff,
+      #dispAgeDiff span {
+        color: #334155 !important;
+        font-size: 0.76rem !important;
+      }
+
+      /* 6 Kartu Parameter BIA */
+      .metrics-grid {
+        grid-template-columns: repeat(3, 1fr) !important;
+        gap: 10px !important;
+        margin-bottom: 12px !important;
+      }
+
+      .m-card {
+        background: #FFFFFF !important;
+        border: 1px solid #CBD5E1 !important;
+        border-radius: 10px !important;
+        padding: 10px 12px !important;
+        break-inside: avoid;
+      }
+
+      .m-card .m-title {
+        color: #475569 !important;
+        font-size: 0.74rem !important;
+      }
+
+      .m-card .m-num {
+        color: #0F172A !important;
+        font-size: 1.2rem !important;
+        margin: 3px 0 !important;
+      }
+
+      .m-card .m-tag {
+        background: #F1F5F9 !important;
+        color: #0F172A !important;
+        border: 1px solid #CBD5E1 !important;
+        font-size: 0.7rem !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      /* Matriks 9 Tipe Tubuh & Fakta Sains */
+      .insights-grid {
+        grid-template-columns: 1fr 1fr !important;
+        gap: 12px !important;
+        margin-bottom: 10px !important;
+      }
+
+      .sub-panel {
+        background: #FFFFFF !important;
+        border: 1px solid #CBD5E1 !important;
+        border-radius: 10px !important;
+        padding: 12px !important;
+        break-inside: avoid;
+      }
+
+      .sub-panel h3 {
+        color: #0F172A !important;
+        font-size: 0.84rem !important;
+        margin-bottom: 10px !important;
+        border-bottom: 1px solid #E2E8F0;
+        padding-bottom: 5px;
+      }
+
+      .matrix-cell {
+        background: #F8FAFC !important;
+        border: 1px solid #CBD5E1 !important;
+        color: #64748B !important;
+        padding: 7px 4px !important;
+        font-size: 0.7rem !important;
+      }
+
+      .matrix-cell.active-type {
+        background: #E2E8F0 !important;
+        border: 2px solid #0F172A !important;
+        color: #0F172A !important;
+        font-weight: 800 !important;
+        box-shadow: none !important;
+        transform: none !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .fact-list {
+        gap: 8px !important;
+      }
+
+      .fact-list li {
+        background: #F8FAFC !important;
+        border: 1px solid #E2E8F0 !important;
+        border-left: 3px solid #0F172A !important;
+        color: #1E293B !important;
+        padding: 8px 10px !important;
+        font-size: 0.78rem !important;
+        line-height: 1.4 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .print-footer {
+        display: flex !important;
+        justify-content: space-between;
+        align-items: center;
+        border-top: 1px solid #CBD5E1;
+        padding-top: 8px;
+        margin-top: 10px;
+        font-size: 0.72rem;
+        color: #475569 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <!-- Header dengan Logo Yayasan Almaarif Singosari -->
+  <header>
+    <div class="brand-area">
+      <img 
+        src="https://ypalmaarif.sch.id/wp-content/uploads/2026/01/cropped-logo-yayasan-almaarif-singosari.png" 
+        alt="Logo Yayasan Almaarif Singosari" 
+        class="brand-logo"
+      >
+      <div class="header-divider"></div>
+      <div class="app-title">
+        <h1>BIO-SCANNER PRO // WEB BLUETOOTH BIA</h1>
+        <p>Sistem Analisis Komposisi Tubuh &amp; Usia Metabolik Real-Time</p>
+      </div>
+    </div>
+
+    <div class="header-badges">
+      <div id="dbStatusBadge" class="status-pill active">
+        <span class="dot"></span>
+        <span id="dbStatusText">Cloud Database Siap</span>
+      </div>
+      <div id="btStatusBadge" class="status-pill">
+        <span class="dot"></span>
+        <span id="btStatusText">Timbangan Terputus</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="main-grid">
+    <!-- Panel Kiri: Input Identitas & Kontrol Koneksi -->
+    <div class="panel left-panel">
+      <div class="panel-title">
+        <span>01 // Data Subjek</span>
+        <span style="font-size:0.75rem; color:var(--neon-emerald);" id="participantCounter">Total: 0 Data</span>
+      </div>
+
+      <div class="form-group">
+        <label for="userName">Nama Lengkap / Pengunjung</label>
+        <input type="text" id="userName" placeholder="Ketik nama Anda..." value="Pengunjung 01">
+      </div>
+
+      <div class="row-2">
+        <div class="form-group">
+          <label for="userGender">Jenis Kelamin</label>
+          <select id="userGender">
+            <option value="L">Laki-laki</option>
+            <option value="P">Perempuan</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="userAge">Usia KTP (Tahun)</label>
+          <input type="number" id="userAge" min="6" max="100" value="25">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="userHeight">Tinggi Badan (cm)</label>
+        <input type="number" id="userHeight" min="90" max="230" value="168">
+      </div>
+
+      <label class="checkbox-row">
+        <input type="checkbox" id="autoSyncSheets" checked>
+        <span>Sinkronisasi otomatis ke Google Sheets saat berat stabil</span>
+      </label>
+
+      <button id="btnConnectBT" class="btn btn-cyber">
+        Hubungkan Timbangan Bluetooth
+      </button>
+
+      <button id="btnSimulate" class="btn btn-outline">
+        Simulasi Pengukuran (Demo)
+      </button>
+
+      <button id="btnManualSave" class="btn btn-emerald">
+        Simpan Hasil ke Database
+      </button>
+
+      <button id="btnDownloadCard" class="btn btn-outline" style="border-color: var(--neon-amber); color: var(--neon-amber);">
+        Unduh Kartu Rapor Hasil (PNG)
+      </button>
+
+      <button id="btnPrintReport" class="btn btn-outline" style="border-color: rgba(212, 158, 255, 0.55); color: #D49EFF;">
+        Cetak Rapor Hasil (Print)
+      </button>
+
+      <div id="toastMsg" class="toast"></div>
+
+      <!-- Leaderboard Top 5 Real-Time -->
+      <div class="leaderboard-box">
+        <div class="lb-header">
+          <h3>Top 5 Skor Bugar Hari Ini</h3>
+          <button class="lb-refresh" onclick="fetchLeaderboard()">Segarkan</button>
+        </div>
+        <table class="lb-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Nama</th>
+              <th>Usia Sel</th>
+              <th>Skor</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboardBody">
+            <tr>
+              <td colspan="4" style="text-align:center; color:var(--text-secondary);">Memuat peringkat...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Panel Kanan: Dashboard Telemetri & Hasil Analisis -->
+    <div class="panel">
+      <div class="panel-title">
+        <span>02 // Telemetri Komposisi Tubuh</span>
+        <span style="font-size:0.75rem; color:var(--text-secondary);" id="lockStatusText">STATUS: MENUNGGU SENSOR</span>
+      </div>
+
+      <!-- Data Identitas Subjek (Khusus Tampilan Cetak A4/F4) -->
+      <div class="print-only print-subject-card" id="printSubjectCard">
+        <div class="print-subject-item">
+          <div class="psi-label">Nama Subjek</div>
+          <div class="psi-val" id="printName">-</div>
+        </div>
+        <div class="print-subject-item">
+          <div class="psi-label">Jenis Kelamin</div>
+          <div class="psi-val" id="printGender">-</div>
+        </div>
+        <div class="print-subject-item">
+          <div class="psi-label">Usia</div>
+          <div class="psi-val" id="printAge">-</div>
+        </div>
+        <div class="print-subject-item">
+          <div class="psi-label">Tinggi Badan</div>
+          <div class="psi-val" id="printHeight">-</div>
+        </div>
+      </div>
+
+      <!-- 3 Kartu Utama: Berat, Usia Metabolik, Skor Kesehatan -->
+      <div class="scanner-grid">
+        <div class="hero-box">
+          <div class="hero-label">Berat Badan Terukur</div>
+          <div class="hero-value"><span id="dispWeight">0.00</span> <small style="font-size:1.1rem">kg</small></div>
+          <div class="hero-sub">Impedansi: <strong id="dispImpedance" style="color:var(--neon-cyan)">0</strong> &Omega; | Ideal: <strong id="dispIdealWeight">-</strong> kg</div>
+        </div>
+
+        <div class="age-box">
+          <div class="hero-label">Usia Metabolik (Body Age)</div>
+          <div class="hero-value"><span id="dispMetabolicAge">--</span> <small style="font-size:1.1rem">Thn</small></div>
+          <div class="hero-sub" id="dispAgeDiff">Bandingkan dengan usia asli</div>
+        </div>
+
+        <div class="score-box">
+          <div class="hero-label">Skor Kesehatan Tubuh</div>
+          <div class="hero-value"><span id="dispBodyScore">--</span><small style="font-size:1.1rem">/100</small></div>
+          <div class="hero-sub" id="dispWeightControl">Target Kontrol: - kg</div>
+        </div>
+      </div>
+
+      <!-- 6 Kartu Parameter BIA -->
+      <div class="metrics-grid">
+        <div class="m-card">
+          <div class="m-title">Body Mass Index (BMI)</div>
+          <div class="m-num" id="valBmi">-</div>
+          <span class="m-tag" id="catBmi">Menunggu</span>
+        </div>
+
+        <div class="m-card">
+          <div class="m-title">Persentase Lemak (Body Fat)</div>
+          <div class="m-num" id="valFat">- %</div>
+          <span class="m-tag" id="catFat">-</span>
+        </div>
+
+        <div class="m-card">
+          <div class="m-title">Massa Otot (Muscle Mass)</div>
+          <div class="m-num" id="valMuscle">- kg</div>
+          <span class="m-tag" id="catMuscle">Rasio Otot</span>
+        </div>
+
+        <div class="m-card">
+          <div class="m-title">Kadar Air Tubuh (Hydration)</div>
+          <div class="m-num" id="valWater">- %</div>
+          <span class="m-tag" id="catWater">- L Air</span>
+        </div>
+
+        <div class="m-card">
+          <div class="m-title">Metabolisme Basal (BMR)</div>
+          <div class="m-num" id="valBmr">- kkal</div>
+          <span class="m-tag">Energi Istirahat</span>
+        </div>
+
+        <div class="m-card">
+          <div class="m-title">Lemak Visceral (Organ)</div>
+          <div class="m-num" id="valVisceral">-</div>
+          <span class="m-tag" id="catVisceral">Level</span>
+        </div>
+      </div>
+
+      <!-- Grid 9 Tipe Tubuh & Fakta Sains Unik -->
+      <div class="insights-grid">
+        <div class="sub-panel">
+          <h3>Matriks 9 Tipe Tubuh (Body Type)</h3>
+          <div class="matrix-9" id="bodyMatrix">
+            <div class="matrix-cell" data-type="Kurus Kurang Otot">Kurus<br>Kurang Otot</div>
+            <div class="matrix-cell" data-type="Ramping Ideal">Ramping<br>Ideal</div>
+            <div class="matrix-cell" data-type="Atletis & Berotot">Atletis &amp;<br>Berotot</div>
+            <div class="matrix-cell" data-type="Skinny Fat">Skinny Fat<br>(Lemak Tersembunyi)</div>
+            <div class="matrix-cell" data-type="Standar / Seimbang">Standar /<br>Seimbang</div>
+            <div class="matrix-cell" data-type="Berotot Padat">Berotot<br>Padat</div>
+            <div class="matrix-cell" data-type="Kelebihan Lemak">Kelebihan<br>Lemak</div>
+            <div class="matrix-cell" data-type="Gemuk Standar">Gemuk<br>Standar</div>
+            <div class="matrix-cell" data-type="Gemuk Berotot">Gemuk<br>Berotot</div>
+          </div>
+        </div>
+
+        <div class="sub-panel">
+          <h3>Fakta Sains Tubuh Anda Hari Ini</h3>
+          <ul class="fact-list" id="funFactsList">
+            <li>Naiklah ke atas timbangan tanpa alas kaki (menyentuh pelat sensor logam) untuk membaca sinyal Bioelectrical Impedance.</li>
+            <li>Sistem akan otomatis menghitung volume air tubuh, cadangan energi kalori, serta usia sel metabolik Anda.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Konsol Telemetri Raw Hex -->
+      <div class="console-log" id="debugLog">
+        [SYS-INIT] Sistem Web Bluetooth &amp; Cloud Sync Apps Script aktif. Siap memindai perangkat timbangan...
+      </div>
+
+      <!-- Footer Khusus Cetak -->
+      <div class="print-only print-footer">
+        <span>Lab IPA MTs Almaarif 01 Singosari // Smart Body Composition Analyzer</span>
+        <span id="printTimestamp">Dicetak: -</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Canvas tersembunyi untuk export Kartu Rapor PNG -->
+<canvas id="exportCanvas" width="800" height="460" style="display:none;"></canvas>
+
+<script>
+  // URL Google Apps Script yang terhubung ke Spreadsheet Anda
+  const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwI63fw-_9gPJe5vVbIPkQc2kOkHGDH0lvCGEcBRN6kQDCv0G4OjG2jIKyTdWMOd4pYNA/exec";
+
+  // Daftar UUID standar GATT & chipset timbangan umum (OKOK / Chipsea / Yunmai)
+  const KNOWN_SERVICES = [
+    0x181b, // Body Composition Service
+    0x181d, // Weight Scale Service
+    0xfff0, // Custom Service OKOK / Chipsea
+    0xffe0, // Custom Service HM-10 / Yunchen
+    '0000fff0-0000-1000-8000-00805f9b34fb',
+    '0000181b-0000-1000-8000-00805f9b34fb'
+  ];
+
+  let latestData = null;
+  let lastSavedSignature = "";
+
+  function logDebug(msg) {
+    const el = document.getElementById('debugLog');
+    const time = new Date().toLocaleTimeString('id-ID');
+    el.innerHTML += `<br>[${time}] ${msg}`;
+    el.scrollTop = el.scrollHeight;
+  }
+
+  function showToast(msg, isError = false) {
+    const toast = document.getElementById('toastMsg');
+    toast.textContent = msg;
+    toast.className = `toast show ${isError ? 'err' : 'ok'}`;
+    setTimeout(() => toast.classList.remove('show'), 4500);
+  }
+
+  // Muat Leaderboard saat halaman pertama kali dibuka
+  window.addEventListener('DOMContentLoaded', () => {
+    fetchLeaderboard();
+  });
+
+  // 1. Koneksi Web Bluetooth
+  document.getElementById('btnConnectBT').addEventListener('click', async () => {
+    if (!navigator.bluetooth) {
+      showToast('Browser tidak mendukung Web Bluetooth. Gunakan Google Chrome atau Microsoft Edge.', true);
+      return;
+    }
+
+    try {
+      logDebug('Memindai perangkat timbangan Bluetooth...');
+      const device = await navigator.bluetooth.requestDevice({
+        acceptAllDevices: true,
+        optionalServices: KNOWN_SERVICES
+      });
+
+      logDebug(`Perangkat ditemukan: ${device.name || 'Smart BLE Scale'}`);
+      device.addEventListener('gattserverdisconnected', () => {
+        document.getElementById('btStatusBadge').classList.remove('active');
+        document.getElementById('btStatusText').textContent = 'Timbangan Terputus';
+        logDebug('Koneksi timbangan terputus.');
+      });
+
+      const server = await device.gatt.connect();
+      document.getElementById('btStatusBadge').classList.add('active');
+      document.getElementById('btStatusText').textContent = `Terhubung: ${device.name || 'BLE Scale'}`;
+      logDebug('GATT Server terhubung. Membaca layanan sensor...');
+
+      const services = await server.getPrimaryServices();
+      let foundNotify = false;
+
+      for (const service of services) {
+        const chars = await service.getCharacteristics();
+        for (const char of chars) {
+          if (char.properties.notify || char.properties.indicate) {
+            await char.startNotifications();
+            char.addEventListener('characteristicvaluechanged', parseScaleData);
+            logDebug(`Mendengarkan sensor pada UUID: ${char.uuid}`);
+            foundNotify = true;
+          }
+        }
+      }
+
+      if (foundNotify) {
+        showToast('Timbangan terhubung! Silakan naik tanpa alas kaki.');
+      } else {
+        logDebug('Peringatan: Characteristic notify tidak ditemukan pada perangkat ini.');
+      }
+    } catch (err) {
+      logDebug(`Bluetooth Error: ${err.message}`);
+      showToast(`Gagal terhubung: ${err.message}`, true);
+    }
+  });
+
+  // 2. Parsing Byte Data Mentah dari Timbangan
+  function parseScaleData(event) {
+    const dv = event.target.value;
+    const len = dv.byteLength;
+    let hexList = [];
+    for (let i = 0; i < len; i++) {
+      hexList.push(dv.getUint8(i).toString(16).padStart(2, '0'));
+    }
+    logDebug(`HEX (${len}B): ${hexList.join(' ')}`);
+
+    let weightKg = 0;
+    let impedanceOhm = 0;
+    let isLocked = false;
+
+    // Protokol Standar GATT Body Composition (0x2A9C)
+    if (len >= 13 && (dv.getUint8(0) === 0x02 || dv.getUint8(0) === 0x00)) {
+      weightKg = dv.getUint16(11, true) * 0.005;
+      impedanceOhm = dv.getUint16(9, true) * 0.1;
+      isLocked = impedanceOhm > 0;
+    } 
+    // Protokol Custom OKOK / Chipsea / Yunmai
+    else if (len >= 6) {
+      const wBE = dv.getUint16(2, false) / 100;
+      const wLE = dv.getUint16(1, true) / 200;
+      const wStd = dv.getUint16(1, true) / 100;
+
+      if (wBE >= 10 && wBE <= 250) {
+        weightKg = wBE;
+        if (len >= 8) impedanceOhm = dv.getUint16(6, false);
+      } else if (wLE >= 10 && wLE <= 250) {
+        weightKg = wLE;
+        if (len >= 6) impedanceOhm = dv.getUint16(4, true);
+      } else if (wStd >= 10 && wStd <= 250) {
+        weightKg = wStd;
+      }
+      isLocked = (impedanceOhm >= 150 && impedanceOhm <= 1500);
+    }
+
+    if (weightKg >= 5 && weightKg <= 250) {
+      calculateAndRender(weightKg, impedanceOhm, isLocked);
+    }
+  }
+
+  // 3. Kalkulasi Komposisi Tubuh (BIA), Usia Metabolik, 9 Tipe Tubuh & Fakta Sains
+  function calculateAndRender(weightKg, impedanceOhm, isLocked) {
+    const nama = document.getElementById('userName').value.trim() || 'Pengunjung';
+    const gender = document.getElementById('userGender').value; // 'L' atau 'P'
+    const age = parseInt(document.getElementById('userAge').value) || 25;
+    const heightCm = parseFloat(document.getElementById('userHeight').value) || 168;
+    const heightM = heightCm / 100;
+
+    // A. BMI
+    const bmi = weightKg / (heightM * heightM);
+
+    // B. BMR (Mifflin-St Jeor)
+    const bmr = gender === 'L'
+      ? (10 * weightKg) + (6.25 * heightCm) - (5 * age) + 5
+      : (10 * weightKg) + (6.25 * heightCm) - (5 * age) - 161;
+
+    // C. Body Fat % (BIA Impedansi vs Fallback Deurenberg)
+    let bodyFat = 0;
+    if (impedanceOhm > 100 && impedanceOhm < 1500) {
+      const impIndex = (heightCm * heightCm) / impedanceOhm;
+      const ffm = gender === 'L'
+        ? (0.485 * impIndex) + (0.338 * weightKg) + 5.32
+        : (0.475 * impIndex) + (0.295 * weightKg) + 4.15;
+      const fatMass = Math.max(weightKg - ffm, weightKg * 0.05);
+      bodyFat = (fatMass / weightKg) * 100;
+    } else {
+      const sexFactor = gender === 'L' ? 1 : 0;
+      bodyFat = (1.20 * bmi) + (0.23 * age) - (10.8 * sexFactor) - 5.4;
+    }
+    bodyFat = Math.min(Math.max(bodyFat, 4.0), 60.0);
+
+    // D. Massa Otot, Kadar Air & Lemak Visceral
+    const leanMass = weightKg * (1 - (bodyFat / 100));
+    const muscleMass = leanMass * (gender === 'L' ? 0.76 : 0.72);
+    const waterPercent = (leanMass * 0.73 / weightKg) * 100;
+    const visceralFat = Math.max(1, Math.min(30, Math.round((bmi - 16) * 0.7 + (bodyFat * 0.12))));
+
+    // E. Berat Ideal & Kontrol Berat (Broca Modifikasi)
+    const brocaBase = heightCm - 100;
+    const idealWeight = gender === 'L'
+      ? brocaBase - (brocaBase * 0.10)
+      : brocaBase - (brocaBase * 0.15);
+    const weightControl = idealWeight - weightKg;
+
+    // F. Usia Metabolik (Metabolic Age)
+    const standardBmrForAge = gender === 'L'
+      ? (10 * idealWeight) + (6.25 * heightCm) - (5 * age) + 5
+      : (10 * idealWeight) + (6.25 * heightCm) - (5 * age) - 161;
+    const idealFat = gender === 'L' ? 18 : 25;
+    const fatDeviation = bodyFat - idealFat;
+    let metabolicAge = Math.round(age + (fatDeviation * 0.65) + ((standardBmrForAge - bmr) / 35));
+    metabolicAge = Math.max(15, Math.min(85, metabolicAge));
+
+    // G. Klasifikasi 9 Tipe Tubuh
+    const muscleRatio = muscleMass / weightKg;
+    const idealMuscleRatio = gender === 'L' ? 0.42 : 0.36;
+    let bodyType = "Standar / Seimbang";
+
+    if (bodyFat < idealFat - 3) {
+      if (muscleRatio < idealMuscleRatio - 0.03) bodyType = "Kurus Kurang Otot";
+      else if (muscleRatio <= idealMuscleRatio + 0.02) bodyType = "Ramping Ideal";
+      else bodyType = "Atletis & Berotot";
+    } else if (bodyFat <= idealFat + 4) {
+      if (muscleRatio < idealMuscleRatio - 0.03) bodyType = "Skinny Fat";
+      else if (muscleRatio <= idealMuscleRatio + 0.02) bodyType = "Standar / Seimbang";
+      else bodyType = "Berotot Padat";
+    } else {
+      if (muscleRatio < idealMuscleRatio - 0.03) bodyType = "Kelebihan Lemak";
+      else if (muscleRatio <= idealMuscleRatio + 0.02) bodyType = "Gemuk Standar";
+      else bodyType = "Gemuk Berotot";
+    }
+
+    // H. Skor Kesehatan Tubuh (0 - 100)
+    const bmiPenalty = Math.abs(bmi - 21.5) * 1.8;
+    const fatPenalty = Math.abs(bodyFat - idealFat) * 1.1;
+    const bodyScore = Math.round(Math.max(45, Math.min(99, 100 - bmiPenalty - fatPenalty)));
+
+    // Render ke UI
+    document.getElementById('lockStatusText').textContent = isLocked ? 'STATUS: DATA TERKUNCI (STABIL)' : 'STATUS: MENGUKUR...';
+    document.getElementById('dispWeight').textContent = weightKg.toFixed(2);
+    document.getElementById('dispImpedance').textContent = Math.round(impedanceOhm);
+    document.getElementById('dispIdealWeight').textContent = idealWeight.toFixed(1);
+
+    document.getElementById('dispMetabolicAge').textContent = metabolicAge;
+    const ageDiff = metabolicAge - age;
+    const ageDiffEl = document.getElementById('dispAgeDiff');
+    if (ageDiff < 0) {
+      ageDiffEl.innerHTML = `<span style="color:var(--neon-emerald); font-weight:700;">${Math.abs(ageDiff)} tahun lebih muda</span> dari usia asli!`;
+    } else if (ageDiff > 0) {
+      ageDiffEl.innerHTML = `<span style="color:var(--neon-amber); font-weight:700;">${ageDiff} tahun lebih tua</span> dari usia asli`;
+    } else {
+      ageDiffEl.textContent = "Sama persis dengan usia asli Anda";
+    }
+
+    document.getElementById('dispBodyScore').textContent = bodyScore;
+    const wcText = weightControl > 0 ? `+${weightControl.toFixed(1)} kg` : `${weightControl.toFixed(1)} kg`;
+    document.getElementById('dispWeightControl').textContent = `Kontrol Berat Ideal: ${wcText}`;
+
+    document.getElementById('valBmi').textContent = bmi.toFixed(1);
+    document.getElementById('catBmi').textContent = getBmiLabel(bmi);
+
+    document.getElementById('valFat').textContent = `${bodyFat.toFixed(1)} %`;
+    document.getElementById('catFat').textContent = getFatLabel(bodyFat, gender);
+
+    document.getElementById('valMuscle').textContent = `${muscleMass.toFixed(1)} kg`;
+    document.getElementById('catMuscle').textContent = `${(muscleRatio * 100).toFixed(0)}% dari berat`;
+
+    const waterLiters = (weightKg * (waterPercent / 100)).toFixed(1);
+    document.getElementById('valWater').textContent = `${waterPercent.toFixed(1)} %`;
+    document.getElementById('catWater').textContent = `Volume: ${waterLiters} Liter`;
+
+    document.getElementById('valBmr').textContent = `${Math.round(bmr)} kkal`;
+    document.getElementById('valVisceral').textContent = visceralFat;
+    document.getElementById('catVisceral').textContent = visceralFat <= 9 ? 'Normal' : (visceralFat <= 14 ? 'Waspada' : 'Tinggi');
+
+    // Sorot Matriks 9 Tipe Tubuh
+    document.querySelectorAll('.matrix-cell').forEach(cell => {
+      cell.classList.toggle('active-type', cell.dataset.type === bodyType);
+    });
+
+    // Update Fakta Sains Unik
+    const dailyWater = ((weightKg * 33) / 1000).toFixed(1);
+    const fatEnergy = Math.round((weightKg * (bodyFat / 100)) * 7700).toLocaleString('id-ID');
+    const ledHours = Math.round(((weightKg * (bodyFat / 100)) * 7700 * 1.16) / 10).toLocaleString('id-ID');
+
+    document.getElementById('funFactsList').innerHTML = `
+      <li><strong>Volume Cairan Tubuh:</strong> Tubuh Anda menyimpan sekitar <strong>${waterLiters} Liter air</strong>. Target minum harian ideal Anda adalah <strong>${dailyWater} Liter/hari</strong>.</li>
+      <li><strong>Cadangan Energi Lemak:</strong> Lemak tubuh Anda menyimpan energi kimia sebesar <strong>${fatEnergy} kkal</strong> — setara untuk menyalakan lampu LED 10 Watt selama <strong>${ledHours} jam</strong>!</li>
+      <li><strong>Tipe Tubuh Dominan:</strong> Struktur komposisi Anda terklasifikasi dalam kategori <strong>${bodyType}</strong> dengan skor kebugaran <strong>${bodyScore}/100</strong>.</li>
+    `;
+
+    // Simpan objek lengkap (17 parameter sesuai Google Sheets)
+    latestData = {
+      nama: nama,
+      gender: gender,
+      usia: age,
+      tinggi: heightCm,
+      berat: parseFloat(weightKg.toFixed(2)),
+      impedansi: Math.round(impedanceOhm),
+      bmi: parseFloat(bmi.toFixed(1)),
+      bodyFat: parseFloat(bodyFat.toFixed(1)),
+      muscleMass: parseFloat(muscleMass.toFixed(1)),
+      waterPercent: parseFloat(waterPercent.toFixed(1)),
+      bmr: Math.round(bmr),
+      metabolicAge: metabolicAge,
+      bodyType: bodyType,
+      idealWeight: parseFloat(idealWeight.toFixed(1)),
+      weightControl: parseFloat(weightControl.toFixed(1)),
+      bodyScore: bodyScore
+    };
+
+    updatePrintSubjectInfo(latestData);
+
+    // Sinkronisasi otomatis ke Google Sheets saat data stabil
+    const signature = `${latestData.nama}-${latestData.berat}-${latestData.impedansi}`;
+    if (isLocked && document.getElementById('autoSyncSheets').checked && signature !== lastSavedSignature) {
+      lastSavedSignature = signature;
+      sendToGoogleSheets(latestData);
+    }
+  }
+
+  function getBmiLabel(bmi) {
+    if (bmi < 18.5) return 'Kurus';
+    if (bmi < 25.0) return 'Normal Ideal';
+    if (bmi < 30.0) return 'Gemuk';
+    return 'Obesitas';
+  }
+
+  function getFatLabel(fat, gender) {
+    if (gender === 'L') {
+      if (fat < 14) return 'Atletis';
+      if (fat < 20) return 'Ideal';
+      if (fat < 25) return 'Rata-rata';
+      return 'Tinggi';
+    } else {
+      if (fat < 21) return 'Atletis';
+      if (fat < 28) return 'Ideal';
+      if (fat < 33) return 'Rata-rata';
+      return 'Tinggi';
+    }
+  }
+
+  // 4. Kirim Data ke Google Apps Script (POST)
+  async function sendToGoogleSheets(payload) {
+    document.getElementById('dbStatusText').textContent = 'Menyimpan ke Cloud...';
+    logDebug(`Mengirim data ${payload.nama} ke Google Sheets...`);
+
+    try {
+      await fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      document.getElementById('dbStatusText').textContent = 'Tersinkronisasi';
+      logDebug(`Sukses tersimpan: ${payload.nama} | Skor: ${payload.bodyScore} | Usia Sel: ${payload.metabolicAge} Thn`);
+      showToast('Hasil analisis berhasil disimpan ke Google Sheets!');
+
+      // Perbarui leaderboard setelah 1.5 detik agar baris baru terbaca
+      setTimeout(fetchLeaderboard, 1500);
+    } catch (err) {
+      document.getElementById('dbStatusText').textContent = 'Gagal Sinkronisasi';
+      logDebug(`Error POST Sheets: ${err.message}`);
+      showToast('Gagal terhubung ke Google Sheets.', true);
+    }
+  }
+
+  // 5. Ambil Top 5 Leaderboard dari Google Sheets (GET)
+  async function fetchLeaderboard() {
+    const tbody = document.getElementById('leaderboardBody');
+    try {
+      const response = await fetch(APPS_SCRIPT_URL);
+      const resData = await response.json();
+
+      if (resData.status === 'success') {
+        document.getElementById('participantCounter').textContent = `Total: ${resData.totalParticipants} Data`;
+        if (resData.leaderboard.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:var(--text-secondary);">Belum ada data pengukuran.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = resData.leaderboard.map((item, idx) => `
+          <tr>
+            <td><span class="rank-badge">${idx + 1}</span></td>
+            <td><strong>${item.nama}</strong></td>
+            <td>${item.usiaMetabolik} Thn</td>
+            <td style="color:var(--neon-emerald); font-weight:800;">${item.skorKesehatan}</td>
+          </tr>
+        `).join('');
+      }
+    } catch (err) {
+      logDebug(`Info Leaderboard: ${err.message}`);
+    }
+  }
+
+  // Tombol Simpan Manual
+  document.getElementById('btnManualSave').addEventListener('click', () => {
+    if (!latestData) {
+      showToast('Lakukan pengukuran atau simulasi terlebih dahulu.', true);
+      return;
+    }
+    sendToGoogleSheets(latestData);
+  });
+
+  // Tombol Simulasi
+  document.getElementById('btnSimulate').addEventListener('click', () => {
+    const simWeight = 58.0 + (Math.random() * 14);
+    const simImpedance = Math.floor(430 + Math.random() * 110);
+    logDebug('Menjalankan simulasi sensor BIA...');
+    calculateAndRender(simWeight, simImpedance, true);
+  });
+
+  // 6. Export Kartu Rapor Hasil (PNG) untuk Audiens
+  document.getElementById('btnDownloadCard').addEventListener('click', () => {
+    if (!latestData) {
+      showToast('Belum ada data pengukuran untuk dicetak menjadi kartu.', true);
+      return;
+    }
+
+    const canvas = document.getElementById('exportCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // Background Futuristik Gelap
+    ctx.fillStyle = '#060B14';
+    ctx.fillRect(0, 0, 800, 460);
+
+    // Border Neon
+    ctx.strokeStyle = '#00F0FF';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(14, 14, 772, 432);
+
+    // Header
+    ctx.fillStyle = '#00F0FF';
+    ctx.font = 'bold 22px Segoe UI, sans-serif';
+    ctx.fillText('BIO-SCANNER PRO // HASIL ANALISIS KOMPOSISI TUBUH', 36, 56);
+
+    ctx.fillStyle = '#8B9BB4';
+    ctx.font = '15px Segoe UI, sans-serif';
+    ctx.fillText(`Subjek: ${latestData.nama} (${latestData.gender === 'L' ? 'Laki-laki' : 'Perempuan'}, ${latestData.usia} Thn, ${latestData.tinggi} cm)`, 36, 84);
+
+    // Garis Pemisah
+    ctx.strokeStyle = 'rgba(0, 240, 255, 0.3)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(36, 102);
+    ctx.lineTo(764, 102);
+    ctx.stroke();
+
+    // 3 Kotak Utama
+    const boxes = [
+      { label: 'BERAT BADAN', val: `${latestData.berat} kg`, color: '#FFFFFF', x: 36 },
+      { label: 'USIA METABOLIK', val: `${latestData.metabolicAge} Tahun`, color: '#00FFA3', x: 288 },
+      { label: 'SKOR KEBUGARAN', val: `${latestData.bodyScore} / 100`, color: '#D49EFF', x: 540 }
+    ];
+
+    boxes.forEach(b => {
+      ctx.fillStyle = '#0E192D';
+      ctx.fillRect(b.x, 122, 224, 96);
+      ctx.strokeStyle = b.color;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(b.x, 122, 224, 96);
+
+      ctx.fillStyle = '#8B9BB4';
+      ctx.font = 'bold 13px Segoe UI, sans-serif';
+      ctx.fillText(b.label, b.x + 16, 150);
+
+      ctx.fillStyle = b.color;
+      ctx.font = 'bold 30px Segoe UI, sans-serif';
+      ctx.fillText(b.val, b.x + 16, 194);
+    });
+
+    // Detail Parameter
+    ctx.fillStyle = '#F0F6FC';
+    ctx.font = '17px Segoe UI, sans-serif';
+    ctx.fillText(`• BMI: ${latestData.bmi} (${getBmiLabel(latestData.bmi)})`, 36, 262);
+    ctx.fillText(`• Body Fat: ${latestData.bodyFat}% (${getFatLabel(latestData.bodyFat, latestData.gender)})`, 36, 296);
+    ctx.fillText(`• Massa Otot: ${latestData.muscleMass} kg`, 36, 330);
+
+    ctx.fillText(`• Kadar Air Tubuh: ${latestData.waterPercent}%`, 420, 262);
+    ctx.fillText(`• Metabolisme Basal (BMR): ${latestData.bmr} kkal`, 420, 296);
+    ctx.fillText(`• Tipe Tubuh: ${latestData.bodyType}`, 420, 330);
+
+    // Footer Kartu
+    ctx.fillStyle = 'rgba(0, 255, 163, 0.12)';
+    ctx.fillRect(36, 366, 728, 52);
+    ctx.fillStyle = '#00FFA3';
+    ctx.font = 'bold 16px Segoe UI, sans-serif';
+    ctx.fillText(`Berat Ideal: ${latestData.idealWeight} kg  |  Target Kontrol: ${latestData.weightControl > 0 ? '+' : ''}${latestData.weightControl} kg`, 54, 398);
+
+    const link = document.createElement('a');
+    link.download = `Hasil_BIA_${latestData.nama.replace(/\s+/g, '_')}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+    showToast('Kartu rapor PNG berhasil diunduh!');
+  });
+
+  // 7. Cetak Rapor Hasil (Print)
+  function updatePrintSubjectInfo(data) {
+    document.getElementById('printName').textContent = data.nama;
+    document.getElementById('printGender').textContent = data.gender === 'L' ? 'Laki-laki' : 'Perempuan';
+    document.getElementById('printAge').textContent = `${data.usia} Tahun`;
+    document.getElementById('printHeight').textContent = `${data.tinggi} cm`;
+    document.getElementById('printTimestamp').textContent = `Dicetak: ${new Date().toLocaleString('id-ID')}`;
+  }
+
+  document.getElementById('btnPrintReport').addEventListener('click', () => {
+    if (!latestData) {
+      showToast('Belum ada data pengukuran untuk dicetak. Lakukan pengukuran atau simulasi terlebih dahulu.', true);
+      return;
+    }
+    updatePrintSubjectInfo(latestData);
+    window.print();
+  });
+</script>
+
+</body>
+</html>
