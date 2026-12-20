@@ -1108,8 +1108,14 @@
     0x181d, // Weight Scale Service
     0xfff0, // Custom Service OKOK / Chipsea
     0xffe0, // Custom Service HM-10 / Yunchen
+    0xffb0, // Custom Service Timbangan BLE umum
+    0xfaa0, // Custom Service Chipsea / Yunchen varian lain
+    0x180a, // Device Information Service
+    0x180f, // Battery Service
+    '0000181b-0000-1000-8000-00805f9b34fb',
+    '0000181d-0000-1000-8000-00805f9b34fb',
     '0000fff0-0000-1000-8000-00805f9b34fb',
-    '0000181b-0000-1000-8000-00805f9b34fb'
+    '0000ffe0-0000-1000-8000-00805f9b34fb'
   ];
 
   let latestData = null;
@@ -1118,7 +1124,11 @@
   function logDebug(msg) {
     const el = document.getElementById('debugLog');
     const time = new Date().toLocaleTimeString('id-ID');
-    el.innerHTML += `<br>[${time}] ${msg}`;
+    const safeMsg = String(msg)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+    el.innerHTML += `<br>[${time}] ${safeMsg}`;
     el.scrollTop = el.scrollHeight;
   }
 
@@ -1137,9 +1147,13 @@
   // 1. Koneksi Web Bluetooth
   document.getElementById('btnConnectBT').addEventListener('click', async () => {
     if (!navigator.bluetooth) {
-      showToast('Browser tidak mendukung Web Bluetooth. Gunakan Google Chrome atau Microsoft Edge.', true);
+      const msg = 'NotSupportedError: Browser tidak mendukung Web Bluetooth. Gunakan Google Chrome atau Microsoft Edge via HTTPS/localhost.';
+      logDebug(`Bluetooth Error [NotSupportedError]: ${msg}`);
+      showToast(msg, true);
       return;
     }
+
+    let connectedDevice = null;
 
     try {
       logDebug('Memindai perangkat timbangan Bluetooth...');
@@ -1147,42 +1161,102 @@
         acceptAllDevices: true,
         optionalServices: KNOWN_SERVICES
       });
+      connectedDevice = device;
 
-      logDebug(`Perangkat ditemukan: ${device.name || 'Smart BLE Scale'}`);
+      logDebug(`Perangkat ditemukan: ${device.name || 'Smart BLE Scale'} (ID: ${device.id || '-'})`);
       device.addEventListener('gattserverdisconnected', () => {
         document.getElementById('btStatusBadge').classList.remove('active');
         document.getElementById('btStatusText').textContent = 'Timbangan Terputus';
         logDebug('Koneksi timbangan terputus.');
       });
 
+      logDebug('Menghubungkan ke GATT Server (pastikan timbangan tetap menyala/aktif)...');
       const server = await device.gatt.connect();
       document.getElementById('btStatusBadge').classList.add('active');
       document.getElementById('btStatusText').textContent = `Terhubung: ${device.name || 'BLE Scale'}`;
-      logDebug('GATT Server terhubung. Membaca layanan sensor...');
+      logDebug('GATT Server terhubung. Memeriksa semua service & characteristic...');
 
       const services = await server.getPrimaryServices();
+      if (!services || services.length === 0) {
+        logDebug('Peringatan: getPrimaryServices() tidak mengembalikan service apa pun (kosong).');
+        showToast('Tidak ada GATT service yang ditemukan pada timbangan ini.', true);
+        return;
+      }
+
+      const serviceUuids = [];
+      const charUuids = [];
       let foundNotify = false;
 
+      logDebug(`Ditemukan ${services.length} GATT primary service:`);
+
       for (const service of services) {
-        const chars = await service.getCharacteristics();
-        for (const char of chars) {
-          if (char.properties.notify || char.properties.indicate) {
-            await char.startNotifications();
-            char.addEventListener('characteristicvaluechanged', parseScaleData);
-            logDebug(`Mendengarkan sensor pada UUID: ${char.uuid}`);
-            foundNotify = true;
+        serviceUuids.push(service.uuid);
+        logDebug(`• Service UUID: ${service.uuid}`);
+
+        try {
+          const chars = await service.getCharacteristics();
+          if (!chars || chars.length === 0) {
+            logDebug('  └─ (Tidak ada characteristic pada service ini)');
+            continue;
           }
+
+          for (const char of chars) {
+            const props = [];
+            if (char.properties.read) props.push('read');
+            if (char.properties.write) props.push('write');
+            if (char.properties.writeWithoutResponse) props.push('writeNoResp');
+            if (char.properties.notify) props.push('notify');
+            if (char.properties.indicate) props.push('indicate');
+
+            const propLabel = props.join(', ') || 'none';
+            charUuids.push(`${char.uuid} [${propLabel}]`);
+            logDebug(`  └─ Characteristic UUID: ${char.uuid} (${propLabel})`);
+
+            if (char.properties.notify || char.properties.indicate) {
+              try {
+                await char.startNotifications();
+                char.addEventListener('characteristicvaluechanged', parseScaleData);
+                logDebug(`     ✓ Aktif mendengarkan notify/indicate pada ${char.uuid}`);
+                foundNotify = true;
+              } catch (notifyErr) {
+                const notifyErrName = notifyErr?.name || 'Error';
+                const notifyErrMsg = notifyErr?.message || String(notifyErr);
+                logDebug(`     ✗ Gagal startNotifications pada ${char.uuid} [${notifyErrName}]: ${notifyErrMsg}`);
+              }
+            }
+          }
+        } catch (charErr) {
+          const charErrName = charErr?.name || 'Error';
+          const charErrMsg = charErr?.message || String(charErr);
+          logDebug(`  └─ Gagal membaca characteristics [${charErrName}]: ${charErrMsg}`);
         }
       }
+
+      logDebug(`Ringkasan Service UUID (${serviceUuids.length}): ${serviceUuids.join(', ')}`);
+      logDebug(`Ringkasan Characteristic UUID (${charUuids.length}): ${charUuids.join(' | ') || 'Tidak ada'}`);
 
       if (foundNotify) {
         showToast('Timbangan terhubung! Silakan naik tanpa alas kaki.');
       } else {
-        logDebug('Peringatan: Characteristic notify tidak ditemukan pada perangkat ini.');
+        const warnMsg = 'Terhubung ke GATT, namun tidak ditemukan service/characteristic dengan notify atau indicate.';
+        logDebug(`Peringatan: ${warnMsg}`);
+        showToast(warnMsg, true);
       }
     } catch (err) {
-      logDebug(`Bluetooth Error: ${err.message}`);
-      showToast(`Gagal terhubung: ${err.message}`, true);
+      const errName = err?.name || 'Error';
+      const errMessage = err?.message || String(err);
+      const fullError = `${errName}: ${errMessage}`;
+
+      if (!connectedDevice?.gatt?.connected) {
+        document.getElementById('btStatusBadge').classList.remove('active');
+        document.getElementById('btStatusText').textContent = 'Timbangan Terputus';
+      }
+
+      logDebug(`Bluetooth Error [${errName}]: ${errMessage}`);
+      if (errName === 'NetworkError' || /Connection attempt failed/i.test(errMessage)) {
+        logDebug('Tips Diagnosa: Handshake GATT gagal/timeout. Pastikan timbangan tetap menyala (injak sebentar agar layar aktif), tidak sedang terhubung ke HP/aplikasi lain, atau coba ulangi koneksi.');
+      }
+      showToast(`Gagal terhubung (${fullError})`, true);
     }
   });
 
