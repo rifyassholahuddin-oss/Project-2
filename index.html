@@ -1104,11 +1104,13 @@
 
   // Daftar ID perusahaan BLE / keyword nama perangkat timbangan umum (OKOK / Chipsea / Yunmai)
   const IGNORED_VENDOR_IDS = new Set([0x004c, 0x0006, 0x00e0, 0x0075]); // Apple, Microsoft, Google, Samsung
-  const KNOWN_SCALE_VENDOR_IDS = new Set([0x05a0, 0x10c0, 0xfff0, 0xffe0, 0xffff]);
+  const KNOWN_SCALE_VENDOR_IDS = new Set([0x05a0, 0x0ac0, 0x10c0, 0xfff0, 0xffe0, 0xffff]);
   const SCALE_NAME_REGEX = /scale|okok|chipsea|yunmai|senssun|vscale|smart\s*ble|body|weigh|miaomiaoce|qn-/i;
 
   let activeBleScan = null;
   let isAdvListenerAttached = false;
+  let lastMfg0ac0Weight = null;
+  let mfg0ac0RepeatCount = 0;
   let latestData = null;
   let lastSavedSignature = "";
 
@@ -1176,6 +1178,37 @@
       : 'kosong';
 
     logDebug(`[RADAR] Nama: ${devName} | ID: ${devId} | RSSI: ${rssi} | MfgData: ${mfgLog} | SvcData: ${svcLog}`);
+
+    // 0. Pengecekan khusus Manufacturer ID 0x0ac0 (panjang byte >= 13, berat di index 2-3 Big Endian)
+    const mfg0ac0 = event.manufacturerData ? event.manufacturerData.get(0x0ac0) : null;
+    if (mfg0ac0 && mfg0ac0.byteLength >= 13) {
+      const weightKg = mfg0ac0.getUint16(2, false) / 100;
+      const b2Hex = mfg0ac0.getUint8(2).toString(16).padStart(2, '0');
+      const b3Hex = mfg0ac0.getUint8(3).toString(16).padStart(2, '0');
+      const fullHex0ac0 = dataViewToHex(mfg0ac0);
+
+      if (weightKg >= 5 && weightKg <= 250) {
+        let impedanceOhm = 0;
+        const imp45 = mfg0ac0.getUint16(4, false);
+        const imp67 = mfg0ac0.getUint16(6, false);
+        if (imp45 >= 150 && imp45 <= 1500) impedanceOhm = imp45;
+        else if (imp67 >= 150 && imp67 <= 1500) impedanceOhm = imp67;
+
+        if (lastMfg0ac0Weight === weightKg) {
+          mfg0ac0RepeatCount += 1;
+        } else {
+          lastMfg0ac0Weight = weightKg;
+          mfg0ac0RepeatCount = 1;
+        }
+
+        const isLocked = (impedanceOhm >= 150 && impedanceOhm <= 1500) || mfg0ac0RepeatCount >= 2;
+        logDebug(`✓ [0x0ac0] Berat: ${weightKg.toFixed(2)} kg | Byte[2-3]: ${b2Hex} ${b3Hex} | Hex 0x0ac0: [${fullHex0ac0}] | Impedansi: ${Math.round(impedanceOhm)} Ω | Stabil: ${isLocked}`);
+        calculateAndRender(weightKg, impedanceOhm, isLocked);
+      } else {
+        logDebug(`⚠ [0x0ac0] Berat di luar rentang (5-250 kg): ${weightKg.toFixed(2)} kg | Byte[2-3]: ${b2Hex} ${b3Hex} | Hex 0x0ac0: [${fullHex0ac0}]`);
+      }
+      return;
+    }
 
     const isScaleName = SCALE_NAME_REGEX.test(devName);
 
