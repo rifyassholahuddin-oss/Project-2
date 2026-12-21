@@ -923,7 +923,7 @@
       </label>
 
       <button id="btnConnectBT" class="btn btn-cyber">
-        Hubungkan Timbangan Bluetooth
+        Aktifkan Radar Timbangan (OKOK Mode)
       </button>
 
       <button id="btnSimulate" class="btn btn-outline">
@@ -1102,22 +1102,13 @@
   // URL Google Apps Script yang terhubung ke Spreadsheet Anda
   const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwI63fw-_9gPJe5vVbIPkQc2kOkHGDH0lvCGEcBRN6kQDCv0G4OjG2jIKyTdWMOd4pYNA/exec";
 
-  // Daftar UUID standar GATT & chipset timbangan umum (OKOK / Chipsea / Yunmai)
-  const KNOWN_SERVICES = [
-    0x181b, // Body Composition Service
-    0x181d, // Weight Scale Service
-    0xfff0, // Custom Service OKOK / Chipsea
-    0xffe0, // Custom Service HM-10 / Yunchen
-    0xffb0, // Custom Service Timbangan BLE umum
-    0xfaa0, // Custom Service Chipsea / Yunchen varian lain
-    0x180a, // Device Information Service
-    0x180f, // Battery Service
-    '0000181b-0000-1000-8000-00805f9b34fb',
-    '0000181d-0000-1000-8000-00805f9b34fb',
-    '0000fff0-0000-1000-8000-00805f9b34fb',
-    '0000ffe0-0000-1000-8000-00805f9b34fb'
-  ];
+  // Daftar ID perusahaan BLE / keyword nama perangkat timbangan umum (OKOK / Chipsea / Yunmai)
+  const IGNORED_VENDOR_IDS = new Set([0x004c, 0x0006, 0x00e0, 0x0075]); // Apple, Microsoft, Google, Samsung
+  const KNOWN_SCALE_VENDOR_IDS = new Set([0x05a0, 0x10c0, 0xfff0, 0xffe0, 0xffff]);
+  const SCALE_NAME_REGEX = /scale|okok|chipsea|yunmai|senssun|vscale|smart\s*ble|body|weigh|miaomiaoce|qn-/i;
 
+  let activeBleScan = null;
+  let isAdvListenerAttached = false;
   let latestData = null;
   let lastSavedSignature = "";
 
@@ -1139,137 +1130,130 @@
     setTimeout(() => toast.classList.remove('show'), 4500);
   }
 
+  function dataViewToHex(dv) {
+    const hexList = [];
+    for (let i = 0; i < dv.byteLength; i++) {
+      hexList.push(dv.getUint8(i).toString(16).padStart(2, '0'));
+    }
+    return hexList.join(' ');
+  }
+
+  function setRadarButtonState(isActive) {
+    const btn = document.getElementById('btnConnectBT');
+    const badge = document.getElementById('btStatusBadge');
+    const statusText = document.getElementById('btStatusText');
+
+    if (isActive) {
+      btn.textContent = 'Hentikan Radar Timbangan (Aktif)';
+      badge.classList.add('active');
+      statusText.textContent = 'Radar OKOK Aktif';
+    } else {
+      btn.textContent = 'Aktifkan Radar Timbangan (OKOK Mode)';
+      badge.classList.remove('active');
+      statusText.textContent = 'Radar Nonaktif';
+    }
+  }
+
   // Muat Leaderboard saat halaman pertama kali dibuka
   window.addEventListener('DOMContentLoaded', () => {
     fetchLeaderboard();
   });
 
-  // 1. Koneksi Web Bluetooth
+  // Handler paket broadcast / advertisement BLE (Mode Radar OKOK)
+  function handleAdvertisement(event) {
+    const devName = event.device?.name || 'Tanpa Nama';
+    const devId = event.device?.id || '-';
+    const rssi = event.rssi !== undefined ? `${event.rssi} dBm` : '-';
+
+    const mfgEntries = event.manufacturerData ? Array.from(event.manufacturerData.entries()) : [];
+    const svcEntries = event.serviceData ? Array.from(event.serviceData.entries()) : [];
+
+    const mfgLog = mfgEntries.length > 0
+      ? mfgEntries.map(([id, dv]) => `0x${id.toString(16).padStart(4, '0')}: [${dataViewToHex(dv)}]`).join(', ')
+      : 'kosong';
+    const svcLog = svcEntries.length > 0
+      ? svcEntries.map(([uuid, dv]) => `${uuid}: [${dataViewToHex(dv)}]`).join(', ')
+      : 'kosong';
+
+    logDebug(`[RADAR] Nama: ${devName} | ID: ${devId} | RSSI: ${rssi} | MfgData: ${mfgLog} | SvcData: ${svcLog}`);
+
+    const isScaleName = SCALE_NAME_REGEX.test(devName);
+
+    // 1. Parsing dari manufacturerData (protokol OKOK / Chipsea umum)
+    for (const [companyId, dv] of mfgEntries) {
+      if (IGNORED_VENDOR_IDS.has(companyId) && !isScaleName) continue;
+
+      const parsed = parseScaleBytes(dv, isScaleName);
+      const isTrustedScalePacket = isScaleName || KNOWN_SCALE_VENDOR_IDS.has(companyId) || (parsed && parsed.isLocked);
+
+      if (parsed && isTrustedScalePacket) {
+        logDebug(`✓ Paket OKOK/Chipsea terbaca (${devName}): ${parsed.weightKg.toFixed(2)} kg | Impedansi: ${Math.round(parsed.impedanceOhm)} Ω | Stabil: ${parsed.isLocked}`);
+        calculateAndRender(parsed.weightKg, parsed.impedanceOhm, parsed.isLocked);
+        return;
+      }
+    }
+
+    // 2. Fallback parsing dari serviceData jika tersedia
+    for (const [, dv] of svcEntries) {
+      const parsed = parseScaleBytes(dv, isScaleName);
+      if (parsed && (isScaleName || parsed.isLocked)) {
+        logDebug(`✓ Paket ServiceData terbaca (${devName}): ${parsed.weightKg.toFixed(2)} kg | Impedansi: ${Math.round(parsed.impedanceOhm)} Ω | Stabil: ${parsed.isLocked}`);
+        calculateAndRender(parsed.weightKg, parsed.impedanceOhm, parsed.isLocked);
+        return;
+      }
+    }
+  }
+
+  // 1. Mode Radar Web Bluetooth (LE Scan - OKOK Mode)
   document.getElementById('btnConnectBT').addEventListener('click', async () => {
-    if (!navigator.bluetooth) {
-      const msg = 'NotSupportedError: Browser tidak mendukung Web Bluetooth. Gunakan Google Chrome atau Microsoft Edge via HTTPS/localhost.';
-      logDebug(`Bluetooth Error [NotSupportedError]: ${msg}`);
-      showToast(msg, true);
+    if (!navigator.bluetooth || typeof navigator.bluetooth.requestLEScan !== 'function') {
+      const warnMsg = 'Browser belum mendukung Web Bluetooth LE Scan (requestLEScan). Di Google Chrome, buka chrome://flags/#enable-experimental-web-platform-features, ubah ke Enabled, lalu restart Chrome.';
+      logDebug(`Peringatan [NotSupportedError]: ${warnMsg}`);
+      showToast(warnMsg, true);
       return;
     }
 
-    let connectedDevice = null;
+    // Toggle hentikan jika radar sudah berjalan
+    if (activeBleScan && activeBleScan.active) {
+      try {
+        activeBleScan.stop();
+      } catch (stopErr) {
+        logDebug(`Info stop scan [${stopErr?.name || 'Error'}]: ${stopErr?.message || stopErr}`);
+      }
+      activeBleScan = null;
+      setRadarButtonState(false);
+      logDebug('Radar Timbangan (LE Scan) dihentikan.');
+      showToast('Radar Timbangan dihentikan.');
+      return;
+    }
 
     try {
-      logDebug('Memindai perangkat timbangan Bluetooth...');
-      const device = await navigator.bluetooth.requestDevice({
-        acceptAllDevices: true,
-        optionalServices: KNOWN_SERVICES
-      });
-      connectedDevice = device;
+      if (!isAdvListenerAttached) {
+        navigator.bluetooth.addEventListener('advertisementreceived', handleAdvertisement);
+        isAdvListenerAttached = true;
+      }
 
-      logDebug(`Perangkat ditemukan: ${device.name || 'Smart BLE Scale'} (ID: ${device.id || '-'})`);
-      device.addEventListener('gattserverdisconnected', () => {
-        document.getElementById('btStatusBadge').classList.remove('active');
-        document.getElementById('btStatusText').textContent = 'Timbangan Terputus';
-        logDebug('Koneksi timbangan terputus.');
+      logDebug('Mengaktifkan Radar Timbangan (requestLEScan)... Silakan injak timbangan agar menyala dan memancarkan sinyal.');
+      activeBleScan = await navigator.bluetooth.requestLEScan({
+        acceptAllAdvertisements: true
       });
 
-      logDebug('Menghubungkan ke GATT Server (pastikan timbangan tetap menyala/aktif)...');
-      const server = await device.gatt.connect();
-      document.getElementById('btStatusBadge').classList.add('active');
-      document.getElementById('btStatusText').textContent = `Terhubung: ${device.name || 'BLE Scale'}`;
-      logDebug('GATT Server terhubung. Memeriksa semua service & characteristic...');
-
-      const services = await server.getPrimaryServices();
-      if (!services || services.length === 0) {
-        logDebug('Peringatan: getPrimaryServices() tidak mengembalikan service apa pun (kosong).');
-        showToast('Tidak ada GATT service yang ditemukan pada timbangan ini.', true);
-        return;
-      }
-
-      const serviceUuids = [];
-      const charUuids = [];
-      let foundNotify = false;
-
-      logDebug(`Ditemukan ${services.length} GATT primary service:`);
-
-      for (const service of services) {
-        serviceUuids.push(service.uuid);
-        logDebug(`• Service UUID: ${service.uuid}`);
-
-        try {
-          const chars = await service.getCharacteristics();
-          if (!chars || chars.length === 0) {
-            logDebug('  └─ (Tidak ada characteristic pada service ini)');
-            continue;
-          }
-
-          for (const char of chars) {
-            const props = [];
-            if (char.properties.read) props.push('read');
-            if (char.properties.write) props.push('write');
-            if (char.properties.writeWithoutResponse) props.push('writeNoResp');
-            if (char.properties.notify) props.push('notify');
-            if (char.properties.indicate) props.push('indicate');
-
-            const propLabel = props.join(', ') || 'none';
-            charUuids.push(`${char.uuid} [${propLabel}]`);
-            logDebug(`  └─ Characteristic UUID: ${char.uuid} (${propLabel})`);
-
-            if (char.properties.notify || char.properties.indicate) {
-              try {
-                await char.startNotifications();
-                char.addEventListener('characteristicvaluechanged', parseScaleData);
-                logDebug(`     ✓ Aktif mendengarkan notify/indicate pada ${char.uuid}`);
-                foundNotify = true;
-              } catch (notifyErr) {
-                const notifyErrName = notifyErr?.name || 'Error';
-                const notifyErrMsg = notifyErr?.message || String(notifyErr);
-                logDebug(`     ✗ Gagal startNotifications pada ${char.uuid} [${notifyErrName}]: ${notifyErrMsg}`);
-              }
-            }
-          }
-        } catch (charErr) {
-          const charErrName = charErr?.name || 'Error';
-          const charErrMsg = charErr?.message || String(charErr);
-          logDebug(`  └─ Gagal membaca characteristics [${charErrName}]: ${charErrMsg}`);
-        }
-      }
-
-      logDebug(`Ringkasan Service UUID (${serviceUuids.length}): ${serviceUuids.join(', ')}`);
-      logDebug(`Ringkasan Characteristic UUID (${charUuids.length}): ${charUuids.join(' | ') || 'Tidak ada'}`);
-
-      if (foundNotify) {
-        showToast('Timbangan terhubung! Silakan naik tanpa alas kaki.');
-      } else {
-        const warnMsg = 'Terhubung ke GATT, namun tidak ditemukan service/characteristic dengan notify atau indicate.';
-        logDebug(`Peringatan: ${warnMsg}`);
-        showToast(warnMsg, true);
-      }
+      setRadarButtonState(true);
+      logDebug('Radar aktif! Menunggu paket broadcast advertisement dari timbangan...');
+      showToast('Radar Timbangan (OKOK Mode) aktif! Silakan naik ke timbangan.');
     } catch (err) {
       const errName = err?.name || 'Error';
       const errMessage = err?.message || String(err);
-      const fullError = `${errName}: ${errMessage}`;
-
-      if (!connectedDevice?.gatt?.connected) {
-        document.getElementById('btStatusBadge').classList.remove('active');
-        document.getElementById('btStatusText').textContent = 'Timbangan Terputus';
-      }
-
-      logDebug(`Bluetooth Error [${errName}]: ${errMessage}`);
-      if (errName === 'NetworkError' || /Connection attempt failed/i.test(errMessage)) {
-        logDebug('Tips Diagnosa: Handshake GATT gagal/timeout. Pastikan timbangan tetap menyala (injak sebentar agar layar aktif), tidak sedang terhubung ke HP/aplikasi lain, atau coba ulangi koneksi.');
-      }
-      showToast(`Gagal terhubung (${fullError})`, true);
+      activeBleScan = null;
+      setRadarButtonState(false);
+      logDebug(`Bluetooth Radar Error [${errName}]: ${errMessage}`);
+      showToast(`Gagal mengaktifkan radar (${errName}: ${errMessage})`, true);
     }
   });
 
-  // 2. Parsing Byte Data Mentah dari Timbangan
-  function parseScaleData(event) {
-    const dv = event.target.value;
+  // 2. Parsing Byte Data Mentah dari Paket Advertisement / Broadcast Timbangan (OKOK / Chipsea)
+  function parseScaleBytes(dv, allowZeroOffset = false) {
     const len = dv.byteLength;
-    let hexList = [];
-    for (let i = 0; i < len; i++) {
-      hexList.push(dv.getUint8(i).toString(16).padStart(2, '0'));
-    }
-    logDebug(`HEX (${len}B): ${hexList.join(' ')}`);
-
     let weightKg = 0;
     let impedanceOhm = 0;
     let isLocked = false;
@@ -1279,28 +1263,41 @@
       weightKg = dv.getUint16(11, true) * 0.005;
       impedanceOhm = dv.getUint16(9, true) * 0.1;
       isLocked = impedanceOhm > 0;
-    } 
+    }
     // Protokol Custom OKOK / Chipsea / Yunmai
     else if (len >= 6) {
       const wBE = dv.getUint16(2, false) / 100;
       const wLE = dv.getUint16(1, true) / 200;
       const wStd = dv.getUint16(1, true) / 100;
+      const wBE0 = allowZeroOffset ? dv.getUint16(0, false) / 100 : 0;
 
       if (wBE >= 10 && wBE <= 250) {
         weightKg = wBE;
         if (len >= 8) impedanceOhm = dv.getUint16(6, false);
+        else if (len >= 6) impedanceOhm = dv.getUint16(4, false);
       } else if (wLE >= 10 && wLE <= 250) {
         weightKg = wLE;
         if (len >= 6) impedanceOhm = dv.getUint16(4, true);
       } else if (wStd >= 10 && wStd <= 250) {
         weightKg = wStd;
+      } else if (wBE0 >= 10 && wBE0 <= 250) {
+        weightKg = wBE0;
+        const imp2 = dv.getUint16(2, false);
+        const imp4 = dv.getUint16(4, false);
+        impedanceOhm = (imp4 >= 150 && imp4 <= 1500) ? imp4 : imp2;
       }
       isLocked = (impedanceOhm >= 150 && impedanceOhm <= 1500);
+    } else if (allowZeroOffset && len >= 2) {
+      const wBE0 = dv.getUint16(0, false) / 100;
+      if (wBE0 >= 10 && wBE0 <= 250) {
+        weightKg = wBE0;
+      }
     }
 
     if (weightKg >= 5 && weightKg <= 250) {
-      calculateAndRender(weightKg, impedanceOhm, isLocked);
+      return { weightKg, impedanceOhm, isLocked };
     }
+    return null;
   }
 
   // 3. Kalkulasi Komposisi Tubuh (BIA), Usia Metabolik, 9 Tipe Tubuh & Fakta Sains
